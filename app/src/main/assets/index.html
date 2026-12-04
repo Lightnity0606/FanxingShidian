@@ -80,7 +80,7 @@ input,textarea{border-radius:14px}.add{box-shadow:0 6px 24px #b5d8ff35}
 <div class="modal" id="readModal"><div class="dialog"><div class="read-title" id="readTitle"></div><div class="read-meta" id="readMeta"></div><div class="read-content" id="readContent"></div><div class="actions"><button class="btn danger" id="deletePoem">删除</button><button class="btn" id="closeRead">关闭</button><button class="btn primary" id="editPoem">重新编辑</button></div></div></div><div class="toast" id="toast"></div></div>
 <script>
 (()=>{const $=id=>document.getElementById(id);let poems=[],links=[],editing=null,reading=null,connecting=false,erasing=false,linkFrom=null,drag=null,page=1,zoom=1,pointers=new Map(),pinch=null,pan=null,panMomentum=0,inertiaBlurSpeed=0,inertiaTarget=null,inertiaTile=1,inertiaVX=0,inertiaVY=0;
-const inertiaTokens=new WeakMap();$('add').style.display='none';
+const inertiaTokens=new WeakMap();$('add').style.display='none';$('overviewExport').style.display='none';
 try{poems=JSON.parse(localStorage.getItem('fxsd_poems')||'[]');links=JSON.parse(localStorage.getItem('fxsd_links')||'[]')}catch{}
 // 创建时间只记录首次创建；兼容旧数据中的 time 字段。
 poems.forEach(p=>{if(!p.createdAt)p.createdAt=p.time||'';});
