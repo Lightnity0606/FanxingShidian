@@ -5,11 +5,39 @@ import android.os.Bundle;
 import android.view.View;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.JavascriptInterface;
+import android.content.Intent;
+import android.net.Uri;
+import android.util.Base64;
+import android.widget.Toast;
+import java.io.OutputStream;
+import java.io.IOException;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 
 public class MainActivity extends Activity {
+    private static final int CREATE_JSON_FILE = 7421;
+    private String pendingJson = null;
     private WebView webView;
+
+    public class AndroidSaveBridge {
+        @JavascriptInterface
+        public void saveJson(String filename, String base64Content) {
+            runOnUiThread(() -> {
+                try {
+                    pendingJson = base64Content;
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/json");
+                    intent.putExtra(Intent.EXTRA_TITLE, filename);
+                    startActivityForResult(intent, CREATE_JSON_FILE);
+                } catch (Exception e) {
+                    pendingJson = null;
+                    Toast.makeText(MainActivity.this, "无法打开文件保存窗口", Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,6 +62,7 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
+        webView.addJavascriptInterface(new AndroidSaveBridge(), "AndroidSave");
 
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -49,6 +78,27 @@ public class MainActivity extends Activity {
 
         setContentView(webView);
         webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != CREATE_JSON_FILE) return;
+        if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingJson != null) {
+            Uri uri = data.getData();
+            try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                if (out == null) throw new IOException("No output stream");
+                byte[] bytes = Base64.decode(pendingJson, Base64.DEFAULT);
+                out.write(bytes);
+                out.flush();
+                Toast.makeText(this, "诗歌备份已保存", Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "保存失败，请重新尝试", Toast.LENGTH_LONG).show();
+            }
+        } else {
+            Toast.makeText(this, "已取消保存", Toast.LENGTH_SHORT).show();
+        }
+        pendingJson = null;
     }
 
     @Override
